@@ -46,12 +46,12 @@
   "lanh_dao_ky": [
     {
       "ho_ten": "Vũ Huy Hà",
-      "chuc_vu": "Trưởng Điện lực",
+      "chuc_vu": "Trưởng Điện Lực",
       "la_truong_don_vi": true,
       "tieu_de_ky_html": "TRƯỞNG ĐIỆN LỰC"
     },
     {
-      "ho_ten": "Lê Công Khanh",
+      "ho_ten": "Nguyễn Tự Cường",
       "chuc_vu": "Phó Trưởng Điện lực",
       "la_truong_don_vi": false,
       "tieu_de_ky_html": "KT. TRƯỞNG ĐIỆN LỰC<br>PHÓ TRƯỞNG ĐIỆN LỰC"
@@ -149,8 +149,8 @@
       "bundle_sha256": "7728ff080d454a92"
     },
     "in_thong_bao_2_lien": {
-      "version": "1.0.0",
-      "bundle_sha256": "0224c686d8710faf"
+      "version": "1.1.0",
+      "bundle_sha256": "eec617ee79bff9a6"
     }
   }
 };
@@ -711,6 +711,8 @@
             .vung-ky-thong-bao .tieu-de-ky { font-weight: bold; }
             .vung-ky-thong-bao .huong-dan-ky { font-size: 8.2pt; font-style: italic; }
             .vung-ky-thong-bao .cot-ky-thong-bao { display: flex; flex-direction: column; min-width: 0; }
+            .vung-ky-thong-bao .khung-anh-chu-ky { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 11mm; max-height: 17mm; margin: 0.5mm 0; overflow: hidden; }
+            .vung-ky-thong-bao .anh-chu-ky-ld { max-height: 15.5mm; max-width: 92%; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .vung-ky-thong-bao .ten-nguoi-ky { margin-top: auto; font-weight: bold; }
             .vung-ky-thong-bao .dong-sdt-nguoi-gui, .vung-ky-thong-bao .dong-dem-sdt { min-height: 3.8mm; margin-top: 0.5mm; font-size: 8.2pt; line-height: 1.1; font-weight: bold; }
             .vung-ky-thong-bao .gio-nhan { margin-top: 1mm; }
@@ -1032,10 +1034,15 @@
                         <div class="flex flex-col gap-1">
                             <span class="font-extrabold text-slate-600 text-xs uppercase tracking-wider">5. Lãnh đạo ký:</span>
                             <select id="select-lanh-dao" class="bg-white border border-slate-200 text-slate-700 font-bold px-3 py-2 rounded-xl shadow-sm focus:border-evnBlue outline-none text-xs md:text-sm border-l-4 border-l-blue-500">
-                                <option value="Vũ Huy Hà">Vũ Huy Hà - Trưởng Điện lực</option>
-                                <option value="Lê Công Khanh">Lê Công Khanh - Phó Trưởng Điện lực</option>
+                                <option value="Vũ Huy Hà">Vũ Huy Hà - Trưởng Điện Lực</option>
+                                <option value="Nguyễn Tự Cường">Nguyễn Tự Cường - Phó Trưởng Điện lực</option>
                                 <option value="Nguyễn Văn Chanh">Nguyễn Văn Chanh - Phó Trưởng Điện lực</option>
                             </select>
+                            <label class="flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-slate-700 mt-1 select-none">
+                                <input type="checkbox" id="chk-in-anh-chu-ky" checked class="w-4 h-4 accent-evnBlue cursor-pointer">
+                                In kèm ảnh chữ ký mẫu (nếu có)
+                            </label>
+                            <div id="trang-thai-chu-ky-ld" class="text-[11px] font-semibold text-slate-500 mt-0.5"></div>
                         </div>
                         <div class="flex flex-col gap-1">
                             <span class="font-extrabold text-slate-600 text-xs uppercase tracking-wider text-green-700">6. Ngày in:</span>
@@ -2410,6 +2417,13 @@ function thoatHtmlThongBao(value) {
         .replace(/'/g, '&#039;');
 }
 
+function taoTheImgChuKyLanhDao(rawDataUri) {
+    if (typeof rawDataUri !== 'string') return '';
+    const trimmed = rawDataUri.trim();
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(trimmed)) return '';
+    return `<img class="anh-chu-ky-ld" src="${trimmed}" alt="Chữ ký lãnh đạo">`;
+}
+
 function taoFormLien(tenLien, data) {
     if (window.DuNoProHooks && typeof window.DuNoProHooks.customNoticeRenderer === 'function') {
         return window.DuNoProHooks.customNoticeRenderer(tenLien, data);
@@ -2483,6 +2497,7 @@ function taoFormLien(tenLien, data) {
                 <div class="cot-ky-thong-bao">
                     <p class="tieu-de-ky">${data.tieuDeLanhDao}</p>
                     <p class="huong-dan-ky">(Ký và ghi rõ họ tên)</p>
+                    <div class="khung-anh-chu-ky">${taoTheImgChuKyLanhDao(data.chuKyDataUri)}</div>
                     <p class="ten-nguoi-ky">${lanhDao}</p>
                     <p class="dong-dem-sdt">&nbsp;</p>
                 </div>
@@ -2514,6 +2529,11 @@ function inThongBaoTienDien() {
     const tieuDeLanhDao = (foundLeaderObj && foundLeaderObj.tieu_de_ky_html)
         ? foundLeaderObj.tieu_de_ky_html
         : "TRƯỞNG ĐIỆN LỰC";
+    const chkInChuKy = document.getElementById('chk-in-anh-chu-ky');
+    const choPhepInChuKy = !chkInChuKy || Boolean(chkInChuKy.checked);
+    const chuKyDataUri = (choPhepInChuKy && foundLeaderObj && foundLeaderObj.chu_ky_data_uri)
+        ? String(foundLeaderObj.chu_ky_data_uri)
+        : '';
 
     const valNgayIn = document.getElementById('input-ngay-in')?.value || '';
     const valNgayHetHan = document.getElementById('input-ngay-het-han')?.value || '';
@@ -2556,6 +2576,8 @@ function inThongBaoTienDien() {
             sdtNguoiGui,
             lanhDao,
             tieuDeLanhDao,
+            chuKyDataUri,
+            anhChuKyHtml: taoTheImgChuKyLanhDao(chuKyDataUri),
             ngayIn: strNgayIn,
             ngayCat: strNgayCat,
             ngayHetHan: strNgayHetHan,
@@ -2583,18 +2605,46 @@ function inThongBaoTienDien() {
     }, 1000);
 }
 
+function capNhatTrangThaiChuKyMau() {
+    const elLanhDao = document.getElementById('select-lanh-dao');
+    const elStatus = document.getElementById('trang-thai-chu-ky-ld');
+    const elChk = document.getElementById('chk-in-anh-chu-ky');
+    if (!elLanhDao || !elStatus) return;
+
+    const chosenName = elLanhDao.value || '';
+    const ldObj = (window.UNIT_CONFIG.lanh_dao_ky || []).find(ld => ld.ho_ten === chosenName);
+    const imgHtml = ldObj && ldObj.chu_ky_data_uri ? taoTheImgChuKyLanhDao(ldObj.chu_ky_data_uri) : '';
+    const enabled = !elChk || Boolean(elChk.checked);
+
+    if (!imgHtml) {
+        elStatus.textContent = 'ℹ Chưa gắn ảnh chữ ký (để trống ký tay)';
+        elStatus.className = 'text-[11px] font-semibold text-slate-500 mt-0.5';
+        return;
+    }
+    if (enabled) {
+        elStatus.textContent = '✅ Sẽ in kèm ảnh chữ ký mẫu đã tách nền';
+        elStatus.className = 'text-[11px] font-bold text-emerald-700 mt-0.5';
+    } else {
+        elStatus.textContent = '⏸ Đang tắt in ảnh chữ ký (chừa trống ký tay)';
+        elStatus.className = 'text-[11px] font-semibold text-amber-700 mt-0.5';
+    }
+}
+
 function setupChuKyIn() {
     const elNguoiGui = document.getElementById('input-nguoi-gui');
     const elSdt = document.getElementById('input-sdt-nguoi-gui');
     const elLanhDao = document.getElementById('select-lanh-dao');
+    const elChkChuKy = document.getElementById('chk-in-anh-chu-ky');
     if (!elNguoiGui || !elSdt || !elLanhDao) return;
 
     const kNguoiGui = `evn_nguoi_gui_${window.UNIT_CONFIG.unit_id}`;
     const kSdtNguoiGui = `evn_sdt_nguoi_gui_${window.UNIT_CONFIG.unit_id}`;
     const kLanhDao = `evn_lanh_dao_${window.UNIT_CONFIG.unit_id}`;
+    const kInChuKy = `evn_in_anh_chu_ky_${window.UNIT_CONFIG.unit_id}`;
     const savedNguoiGui = localStorage.getItem(kNguoiGui);
     const savedSdtNguoiGui = localStorage.getItem(kSdtNguoiGui);
     const savedLanhDao = localStorage.getItem(kLanhDao);
+    const savedInChuKy = localStorage.getItem(kInChuKy);
     if (savedNguoiGui) elNguoiGui.value = savedNguoiGui;
     if (savedSdtNguoiGui) elSdt.value = savedSdtNguoiGui;
     if (savedLanhDao) {
@@ -2603,10 +2653,23 @@ function setupChuKyIn() {
             elLanhDao.selectedIndex = 0;
         }
     }
+    if (elChkChuKy && savedInChuKy !== null) {
+        elChkChuKy.checked = savedInChuKy !== '0';
+    }
+    capNhatTrangThaiChuKyMau();
 
     $('#input-nguoi-gui').on('input', function() { localStorage.setItem(kNguoiGui, this.value); });
     $('#input-sdt-nguoi-gui').on('input', function() { localStorage.setItem(kSdtNguoiGui, this.value); });
-    $('#select-lanh-dao').on('change', function() { localStorage.setItem(kLanhDao, this.value); });
+    $('#select-lanh-dao').on('change', function() {
+        localStorage.setItem(kLanhDao, this.value);
+        capNhatTrangThaiChuKyMau();
+    });
+    if (elChkChuKy) {
+        elChkChuKy.addEventListener('change', function() {
+            localStorage.setItem(kInChuKy, this.checked ? '1' : '0');
+            capNhatTrangThaiChuKyMau();
+        });
+    }
 }
 
 let dataTableTongHop = null;
